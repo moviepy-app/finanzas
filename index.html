@@ -236,6 +236,14 @@ ol.steps li{margin:6px 0}
 .setup h1{margin-bottom:6px}
 .setup .card{margin-top:20px}
 body.standalone .content{padding-top:calc(18px + env(safe-area-inset-top))}
+/* Comprobante */
+#receiptBtn{cursor:pointer}
+.receipt{display:flex;gap:12px;align-items:center;background:var(--surface-2);border:1px solid var(--line-2);border-radius:14px;padding:10px;margin:6px 0 4px}
+.receipt img{width:46px;height:58px;object-fit:cover;border-radius:8px;background:var(--surface-3);flex:none}
+.receipt .main{flex:1;min-width:0;font-size:13.5px;color:var(--soft)}
+.receipt .progress{margin-top:8px;height:5px}
+.receipt.ok .progress{display:none}
+.receipt.err #receiptStatus{color:var(--neg)}
 /* Inicio: lectura continua */
 .month{padding:6px 0 26px;border-bottom:1px solid var(--line)}
 .month-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -633,7 +641,8 @@ body.standalone .content{padding-top:calc(18px + env(safe-area-inset-top))}
 <div id="sheet" class="sheet-backdrop" hidden>
   <form id="form" class="sheet" autocomplete="off">
     <div class="grabber"></div>
-    <div class="sheet-head"><h2 id="sheetTitle">Nuevo movimiento</h2><button type="button" class="icon-btn" id="sheetClose" aria-label="Cerrar" data-icon="x"></button></div>
+    <div class="sheet-head"><h2 id="sheetTitle">Nuevo movimiento</h2><div class="head-actions"><label class="btn sm" id="receiptBtn" data-icon="receipt">Leer comprobante<input type="file" id="receiptFile" accept="image/*,application/pdf" hidden></label><button type="button" class="icon-btn" id="sheetClose" aria-label="Cerrar" data-icon="x"></button></div></div>
+    <div class="receipt" id="receiptBox" hidden><img id="receiptImg" alt="Comprobante"><div class="main"><div id="receiptStatus">Leyendo comprobante…</div><div class="progress" id="receiptProg"><i style="width:5%"></i></div></div></div>
     <input type="hidden" id="pendienteId">
     <div class="chips scroll" id="typeSeg" style="margin-top:6px"></div>
     <select id="tipo" hidden></select>
@@ -675,7 +684,7 @@ const S={rows:[],cards:[],assets:[],fixeds:[],finance:{acuerdos:[],limites:[]},o
 let busy=false,firstLoad=true,cards=[],assets=[],fixeds=[],finance={acuerdos:[],limites:[]};
 let pending=null,agreementPending=null,assetPending=null,fixedPending=null,catTouched=false;
 const inboxIds={};
-const ICONS={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',chart:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',card:'<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20M6 15h4"/>',calendar:'<rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/>',repeat:'<path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 23-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/>',plus:'<path d="M12 5v14M5 12h14"/>',left:'<path d="m15 18-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>',refresh:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',mail:'<rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m22 7-10 6L2 7"/>',zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
+const ICONS={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',chart:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',card:'<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20M6 15h4"/>',calendar:'<rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/>',repeat:'<path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 23-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/>',plus:'<path d="M12 5v14M5 12h14"/>',left:'<path d="m15 18-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>',refresh:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',mail:'<rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m22 7-10 6L2 7"/>',zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',receipt:'<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>'};
 const icon=name=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[name]||'')+'</svg>';
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 
@@ -1130,6 +1139,7 @@ $('detalle').addEventListener('input',()=>{if(!catTouched&&$('tipo').value==='GA
 $('monto').addEventListener('input',()=>{const el=$('monto'),raw=el.value.replace(/\D/g,'');if(raw.length<=13)el.value=raw?fmtNum(Number(raw)):'';});
 $('etiqueta').addEventListener('input',formAdvice);
 function openAdd(pre={}){
+  $('receiptBox').hidden=true;
   if(!S.ready)return;
   if(pending&&!pre.pendienteId){/* conserva el envío pendiente */}
   else{
@@ -1184,6 +1194,88 @@ $('form').addEventListener('submit',async e=>{
   }catch(err){setBusy(false);status(err.message+'\nEl formulario conserva los datos. Reintentá: el identificador evita duplicados.',true);}
 });
 if(document.modelContext?.registerTool){try{Promise.resolve(document.modelContext.registerTool({name:'stage_financial_movement',description:'Prepara un movimiento en el formulario; no lo guarda. La persona debe revisar y pulsar Guardar.',inputSchema:{type:'object',properties:{monto:{type:'integer',minimum:1},categoria:{type:'string'},detalle:{type:'string'}},required:['monto','categoria'],additionalProperties:false},annotations:{readOnlyHint:false},execute(input){if(busy)throw new Error('Hay un envío en curso.');if(!S.ready||!Number.isSafeInteger(input.monto)||input.monto<=0||!S.opciones.categorias.includes(input.categoria))throw new Error('Monto o categoría inválidos.');openAdd({monto:input.monto,categoria:input.categoria,detalle:input.detalle||''});return {preparado:true,guardado:false};}})).catch(()=>{});}catch(e){}}
+
+/* ============ Leer comprobante (en el teléfono, sin enviarlo a ningún servidor) ============ */
+const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector('script[src="'+src+'"]'))return res();const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=()=>rej(new Error('No se pudo descargar el lector. Revisá tu conexión.'));document.head.append(el);});
+function receiptState(text,pct,cls){$('receiptBox').hidden=false;$('receiptBox').className='receipt'+(cls?' '+cls:'');$('receiptStatus').textContent=text;if(pct!=null)$('receiptProg').firstElementChild.style.width=Math.max(5,pct)+'%';}
+async function imageToCanvas(src){
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('No se pudo abrir la imagen.'));i.src=src;});
+  const scale=Math.min(2.5,Math.max(1,1600/Math.max(img.width,img.height)));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+  const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);
+  const d=ctx.getImageData(0,0,c.width,c.height),px=d.data;let sumL=0;
+  for(let i=0;i<px.length;i+=4){const l=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];px[i]=px[i+1]=px[i+2]=l;sumL+=l;}
+  if(sumL/(px.length/4)<110)for(let i=0;i<px.length;i+=4){px[i]=px[i+1]=px[i+2]=255-px[i];} // capturas en modo oscuro
+  ctx.putImageData(d,0,0);return c;
+}
+async function ocr(source){
+  await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const r=await Tesseract.recognize(source,'spa',{logger:m=>{if(m.status==='recognizing text')receiptState('Leyendo el texto…',30+m.progress*70);else if(/load|init/.test(m.status||''))receiptState('Preparando el lector (solo la primera vez tarda más)…',Math.min(30,(m.progress||0)*30));}});
+  return r.data.text||'';
+}
+async function pdfText(file){
+  const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+  const doc=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;let text='';
+  for(let i=1;i<=Math.min(doc.numPages,2);i++){const c=await (await doc.getPage(i)).getTextContent();text+=c.items.map(it=>it.str+(it.hasEOL?'\n':' ')).join('')+'\n';}
+  if(text.replace(/\s/g,'').length>=20)return text;
+  const page=await doc.getPage(1),vp=page.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+  await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;$('receiptImg').src=cv.toDataURL('image/jpeg',.6);
+  return ocr(cv);
+}
+const MESES={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
+function parseReceipt(text){
+  const raw=String(text||'').replace(/\u00a0/g,' ').replace(/[|]/g,'\n');
+  const lines=raw.split(/\n+/).map(l=>l.replace(/[ \t]+/g,' ').trim()).filter(Boolean);
+  const flat=lines.join('\n'),low=norm(flat);
+  // Monto: el que está junto a "monto/importe/total" y no junto a "saldo/disponible/cuenta"
+  const cands=[];const re=/(gs\.?|pyg|₲|g\$)?\s*:?\s*(\d{1,3}(?:[.,\s]\d{3})+|\d{4,10})(?:,\d{1,2})?(\s*(?:gs\b|gs\.|pyg|guaran))?/gi;let m;
+  while((m=re.exec(flat))){
+    const n=Number(m[2].replace(/[.,\s]/g,''));if(!Number.isSafeInteger(n)||n<100||n>1e11)continue;
+    const before=norm(flat.slice(Math.max(0,m.index-40),m.index)),lineStart=flat.lastIndexOf('\n',m.index),line=norm(flat.slice(lineStart+1,m.index));
+    let sc=0;if(m[1]||m[3])sc+=3;if(/(monto|importe|total|pagaste|transferiste|enviaste|recibiste|valor|a pagar|debitado)/.test(line||before))sc+=4;
+    if(/total/.test(line))sc+=1;if(/(saldo|disponible|limite|cuenta|nro|n°|numero|ruc|ci |cedula|timbrado|transacci|codigo|referencia|comprobante|telefono|celular|operacion)/.test(line))sc-=7;
+    if(/\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}/.test(m[0]))sc-=9;
+    cands.push({n,sc,i:m.index});
+  }
+  cands.sort((a,b)=>b.sc-a.sc||b.n-a.n);const best=cands.find(c=>c.sc>0)||null;
+  // Fecha
+  let fecha='';const hoy=S.hoy||today();
+  const d1=flat.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/);
+  const d2=low.match(/\b(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?: de(?:l)?)? (\d{4})/);
+  const mk=(d,mo,y)=>{y=Number(y);if(y<100)y+=2000;const f=y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');return mo>=1&&mo<=12&&d>=1&&d<=31&&f<=addDays(hoy,1)?f:'';};
+  if(d1)fecha=mk(Number(d1[1]),Number(d1[2]),d1[3]);if(!fecha&&d2)fecha=mk(Number(d2[1]),MESES[d2[2]],d2[3]);
+  // Tipo y nombre
+  const tipo=/(recibiste|acreditad|te transfiri|transferencia recibida|deposito recibido)/.test(low)?'INGRESO':'GASTO';
+  const keys=tipo==='INGRESO'?['remitente','originante','ordenante','de parte de','entidad pagadora','enviado por','nombre del remitente']:['beneficiario','destinatario','nombre del beneficiario','enviado a','para','comercio','establecimiento','empresa','razon social','servicio','pagado a','titular destino'];
+  let detalle='';
+  for(let i=0;i<lines.length&&!detalle;i++){const ln=norm(lines[i]);for(const k of keys){if(ln.startsWith(k)){let v=lines[i].slice(k.length).replace(/^[\s:.\-]+/,'').trim();if(!v&&lines[i+1])v=lines[i+1];v=v.replace(/\d[\d.\-\/]{5,}.*$/,'').replace(/[^\p{L}\d .&'\-]/gu,'').trim();if(v.length>=2){detalle=v.slice(0,40).toLowerCase().replace(/(^|[\s\-])(\p{L})/gu,(x,a,b)=>a+b.toUpperCase());break;}}}}
+  if(!detalle){const top=lines.slice(0,5).find(l=>{const n=norm(l);return (l.match(/\p{L}/gu)||[]).length>=4&&!/\d{3,}/.test(l)&&!/(comprobante|factura|ticket|transferencia|recibo|ueno|banco|bank|pago|pagaste|enviamos|recibiste|detalle|operacion|fecha)/.test(n);});if(top)detalle=top.replace(/[^\p{L}\d .&'\-]/gu,'').trim().slice(0,40).toLowerCase().replace(/(^|[\s\-])(\p{L})/gu,(x,a,b)=>a+b.toUpperCase()).replace(/\bS\.a\.?/,'S.A.');}
+  return {monto:best?best.n:null,fecha,tipo,detalle,texto:flat};
+}
+async function readReceipt(file){
+  if(!file)return;
+  if(file.size>15e6){receiptState('El archivo es muy grande (máximo 15 MB).',null,'err');return;}
+  const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
+  const url=isPdf?'':URL.createObjectURL(file);$('receiptImg').src=url||'';
+  receiptState(isPdf?'Leyendo el PDF…':'Preparando la imagen…',5);
+  try{
+    const text=isPdf?await pdfText(file):await ocr(await imageToCanvas(url));
+    const r=parseReceipt(text);
+    if(r.tipo!==$('tipo').value&&setSel('tipo',r.tipo))onTypeChange();
+    if(r.monto)$('monto').value=fmtNum(r.monto);
+    if(r.fecha)$('fecha').value=r.fecha;
+    if(r.detalle){$('detalle').value=r.detalle;if(!catTouched&&$('tipo').value==='GASTO'){const sc=suggestCategory(r.detalle);if(sc)setSel('categoria',sc);}}
+    syncChips();formAdvice();
+    const got=[r.monto?'monto':null,r.fecha?'fecha':null,r.detalle?'concepto':null].filter(Boolean);
+    if(!got.length)receiptState('No encontré datos claros en el comprobante. Completalos a mano.',100,'err');
+    else receiptState('Leí '+got.join(', ')+(r.fecha?' ('+dmy(r.fecha)+')':'')+'. Revisalos antes de guardar.'+(got.length<3?' Lo que falta, completalo a mano.':''),100,'ok');
+    if(r.fecha&&r.fecha!==S.hoy)$('moreDetails').open=true;
+    (r.monto?$('detalle'):$('monto')).focus();
+  }catch(e){receiptState(e.message||'No se pudo leer el comprobante.',null,'err');}
+  finally{$('receiptFile').value='';}
+}
+$('receiptFile').addEventListener('change',e=>readReceipt(e.target.files[0]));
 
 /* ============ Cuotas, límites, tarjetas, activos y fijos ============ */
 function amountValue(id){const s=$(id).value.replace(/\./g,'');if(!/^\d+$/.test(s))throw new Error('Ingresá importes enteros en guaraníes, sin letras ni centavos.');const n=Number(s);if(!Number.isSafeInteger(n)||n>1e12)throw new Error('Importe fuera de rango.');return n;}
