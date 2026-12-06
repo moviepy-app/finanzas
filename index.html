@@ -235,7 +235,8 @@ ol.steps li{margin:6px 0}
 .setup .logo{width:56px;height:56px;border-radius:16px;font-size:24px;margin-bottom:18px}
 .setup h1{margin-bottom:6px}
 .setup .card{margin-top:20px}
-body.standalone .content{padding-top:calc(18px + env(safe-area-inset-top))}
+html.standalone .content{padding-top:calc(18px + env(safe-area-inset-top))}
+html.standalone body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:45;pointer-events:none}
 /* Comprobante */
 #receiptBtn{cursor:pointer}
 .receipt{display:flex;gap:12px;align-items:center;background:var(--surface-2);border:1px solid var(--line-2);border-radius:14px;padding:10px;margin:6px 0 4px}
