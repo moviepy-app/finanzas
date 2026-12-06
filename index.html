@@ -516,6 +516,26 @@ html.light{--hero:#002558}
 .notice{border-color:#1E2A44;background:#0F1626;color:#CFE0FF}
 html.light .tabbar{background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.08)}
 html.light .qa>span,html.light .pend-card{background:#fff}
+
+/* Facturas */
+.inv-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.inv-main{background:var(--hero);color:#fff;border-radius:28px;padding:24px;position:relative;overflow:hidden}
+.inv-main::before{content:"";position:absolute;right:-90px;top:-120px;width:300px;height:300px;border-radius:50%;border:44px solid rgba(255,255,255,.06);pointer-events:none}
+.inv-main>*{position:relative}
+.inv-label{font-size:15px;font-weight:600;opacity:.92}
+.inv-big{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:10px 0 18px;font-variant-numeric:tabular-nums}
+.inv-big small{font-size:.36em;opacity:.75;margin-left:8px;letter-spacing:0}
+.inv-goal .hd-bar{display:block}
+.inv-goal-edit{display:flex;align-items:center;gap:6px;font-weight:600}
+.inv-goal-edit input{width:130px;background:rgba(0,0,0,.25);border:0;border-radius:10px;color:#fff;padding:6px 10px;font-weight:700;text-align:right}
+.inv-tax{background:var(--surface);border-radius:24px;padding:20px 22px;display:flex;flex-direction:column;gap:2px}
+.inv-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.inv-row span{color:var(--soft)}.inv-row b{font-variant-numeric:tabular-nums}
+.inv-row.total{border-bottom:0;padding-top:14px}.inv-row.total span{color:var(--text);font-weight:700}.inv-row.total b{font-size:22px}
+.inv-due{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#invTypeSeg button{flex:1;white-space:nowrap;font-size:13.5px}
+@media (max-width:860px){.inv-hero{grid-template-columns:1fr}.inv-big{font-size:40px}.row3{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -543,6 +563,7 @@ html.light .qa>span,html.light .pend-card{background:#fff}
     <button class="nav-item" data-page="fixed" data-icon="repeat" title="Gastos fijos"><span class="lbl">Gastos fijos</span></button>
     <button class="nav-item" data-page="debt" data-icon="clock" title="Cuotas y deudas"><span class="lbl">Cuotas y deudas</span></button>
     <button class="nav-item" data-page="budget" data-icon="target" title="Límites de gasto"><span class="lbl">Límites de gasto</span></button>
+    <button class="nav-item" data-page="invoices" data-icon="receipt" title="Facturas"><span class="lbl">Facturas</span></button>
     <button class="nav-item" data-page="analysis" data-icon="chart" title="Estadísticas"><span class="lbl">Estadísticas</span></button>
     <div class="nav-label lbl">Patrimonio</div>
     <button class="nav-item" data-page="tc" data-icon="card" title="Tarjetas"><span class="lbl">Tarjetas</span></button>
@@ -737,6 +758,7 @@ html.light .qa>span,html.light .pend-card{background:#fff}
         <button class="tile" data-goto="fixed"><span class="ti" style="--c:#5e5ce6" data-icon="repeat"></span><b>Gastos fijos</b></button>
         <button class="tile" data-goto="debt"><span class="ti" style="--c:#ff453a" data-icon="clock"></span><b>Cuotas y deudas</b></button>
         <button class="tile" data-goto="budget"><span class="ti" style="--c:#ffd60a" data-icon="target"></span><b>Límites de gasto</b></button>
+        <button class="tile" data-goto="invoices"><span class="ti" style="--c:#0f9d6b" data-icon="receipt"></span><b>Facturas</b></button>
         <button class="tile" data-goto="tc"><span class="ti" style="--c:#0a84ff" data-icon="card"></span><b>Tarjetas</b></button>
         <button class="tile" data-goto="assets"><span class="ti" style="--c:#bf5af2" data-icon="box"></span><b>Activos</b></button>
         <button class="tile" data-goto="customize"><span class="ti" style="--c:#ff375f" data-icon="sliders"></span><b>Personalizar</b></button>
@@ -845,6 +867,44 @@ html.light .qa>span,html.light .pend-card{background:#fff}
       </div>
     </section>
 
+    <!-- FACTURAS -->
+    <section id="page-invoices" hidden>
+      <div class="page-head"><div><div class="eyebrow" id="invRucLabel">RUC</div><h1>Facturas</h1></div><div class="head-actions"><input id="invMonth" type="month" aria-label="Mes" style="width:auto"></div></div>
+      <div class="inv-hero">
+        <div class="inv-main">
+          <span class="inv-label">Facturaste en <span id="invMonthName">—</span></span>
+          <div class="inv-big" id="invBilled">—</div>
+          <div class="inv-goal"><div class="hd-top"><span id="invGoalText">—</span><label class="inv-goal-edit">Meta <input id="invGoal" inputmode="numeric" aria-label="Meta mensual de facturación en guaraníes"></label></div><div class="hd-bar"><i id="invGoalBar"></i></div></div>
+        </div>
+        <div class="inv-tax">
+          <div class="inv-row"><span>IVA de tus ventas</span><b id="invDebit">—</b></div>
+          <div class="inv-row"><span>IVA de tus compras</span><b id="invCredit">—</b></div>
+          <div class="inv-row" id="invCarryRow"><span>Saldo a favor del mes anterior</span><b id="invCarry">—</b></div>
+          <div class="inv-row total"><span id="invResultLabel">IVA a pagar</span><b id="invResult">—</b></div>
+          <p class="inv-due" id="invDue"></p>
+        </div>
+      </div>
+      <div class="finance-grid" style="margin-top:16px">
+        <div class="panel">
+          <div class="card-head"><h2>Facturas del mes</h2><span class="w-sub" id="invCount"></span></div>
+          <div class="segmented" id="invFilter"><button type="button" class="active" data-f="">Todas</button><button type="button" data-f="EMITIDA">Emitidas</button><button type="button" data-f="RECIBIDA">Recibidas</button></div>
+          <div class="list" id="invList" style="margin-top:8px"></div>
+          <p class="hint">Cargá cada factura por el monto real que figura en ella, con IVA incluido. Las compras solo descuentan IVA si la factura está a tu RUC y corresponde a tu actividad.</p>
+        </div>
+        <form id="invForm" class="panel" autocomplete="off"><h2 id="invFormTitle">Registrar factura</h2><div style="height:12px"></div><input type="hidden" id="invId">
+          <div class="segmented" id="invTypeSeg"><button type="button" class="active" data-t="EMITIDA">Venta (la emití)</button><button type="button" data-t="RECIBIDA">Compra (me la dieron)</button></div>
+          <input type="hidden" id="invType" value="EMITIDA">
+          <div class="row" style="margin-top:12px"><div class="field"><label for="invDate">Fecha</label><input id="invDate" type="date" required></div><div class="field"><label for="invNumber">Número</label><input id="invNumber" maxlength="15" placeholder="001-001-0000123" inputmode="numeric"></div></div>
+          <div class="row"><div class="field"><label for="invRuc" id="invRucFieldLabel">RUC del cliente</label><input id="invRuc" maxlength="12" placeholder="1234567-8"></div><div class="field"><label for="invName" id="invNameLabel">Cliente</label><input id="invName" maxlength="200" required placeholder="Nombre o razón social"></div></div>
+          <div class="field"><label for="invConcept">Concepto</label><input id="invConcept" maxlength="300" placeholder="Ej.: servicio de diseño, combustible"></div>
+          <div class="row3"><div class="field"><label for="invG10">Gravado 10 % · Gs</label><input id="invG10" inputmode="numeric" placeholder="0"></div><div class="field"><label for="invG5">Gravado 5 % · Gs</label><input id="invG5" inputmode="numeric" placeholder="0"></div><div class="field"><label for="invEx">Exento · Gs</label><input id="invEx" inputmode="numeric" placeholder="0"></div></div>
+          <div class="row"><div class="field"><label for="invState">Estado</label><select id="invState"><option value="VIGENTE">Vigente</option><option value="ANULADA">Anulada</option></select></div><div class="field"><label for="invNotes">Notas</label><input id="invNotes" maxlength="300"></div></div>
+          <p id="invPreview" class="hint" aria-live="polite"></p>
+          <button id="invSave" class="primarybtn" disabled>Guardar factura</button><button id="invNew" class="btn block" type="button" style="margin-top:8px">Nueva factura</button><div id="invStatus" class="status" role="status"></div>
+        </form>
+      </div>
+    </section>
+
     <!-- GASTOS FIJOS -->
     <section id="page-fixed" hidden>
       <div class="page-head"><div><div class="eyebrow">Planificación</div><h1>Gastos fijos</h1></div><div class="head-actions"><input id="fixedMonth" type="month" aria-label="Mes" style="width:auto"></div></div>
@@ -924,6 +984,7 @@ let api={url:store.get('fc_api_url')||'',key:store.get('fc_api_key')||''};
 let demo=!inGas&&!(api.url&&api.key);
 if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.documentElement.classList.add('standalone');
 const S={rows:[],cards:[],assets:[],fixeds:[],finance:{acuerdos:[],limites:[]},opciones:null,pendientes:[],gmail:{},url:'',hoy:'',month:'',ready:false};
+let invoices=[],invPending=null;
 let busy=false,firstLoad=true,cards=[],assets=[],fixeds=[],finance={acuerdos:[],limites:[]};
 let pending=null,agreementPending=null,assetPending=null,fixedPending=null,catTouched=false;
 const inboxIds={};
@@ -934,7 +995,7 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afte
 /* ============ Personalizar (se guarda en este dispositivo) ============ */
 const ACCENTS={azul:['Azul','#1F6BFF','#8FB6FF'],lavanda:['Lavanda','#6d3bf5','#b9a2ff'],verde:['Verde','#16a34a','#5fdc95'],naranja:['Naranja','#ea6a0a','#ffb35c'],rosa:['Rosa','#e0245e','#ff7eaa'],turquesa:['Turquesa','#0891b2','#5ee0f5']};
 const WIDGETS=[['resumen','Resumen del mes'],['accesos','Accesos rápidos'],['cuentas','Cuentas'],['balance','Balance del mes'],['registros','Últimos registros'],['categorias','Gastos principales'],['flujo','Flujo de efectivo'],['vencimientos','Próximos vencimientos'],['presupuestos','Presupuestos'],['metodo','Cómo pagaste'],['revisar','Para revisar']];
-const DEFAULT_PREFS={v:2,theme:'dark',accent:'azul',text:'normal',order:WIDGETS.map(w=>w[0]),hidden:['metodo']};
+const DEFAULT_PREFS={ruc:'6080441-6',invGoal:75000000,v:2,theme:'dark',accent:'azul',text:'normal',order:WIDGETS.map(w=>w[0]),hidden:['metodo']};
 function readPrefs(){let p={};try{p=JSON.parse((typeof store!=='undefined'&&store.get('fc_prefs'))||'{}')||{};}catch(e){}const order=(Array.isArray(p.order)?p.order:[]).filter(id=>WIDGETS.some(w=>w[0]===id));WIDGETS.forEach((w,i)=>{if(!order.includes(w[0])){const prev=i?order.indexOf(WIDGETS[i-1][0]):-1;order.splice(prev+1,0,w[0]);}});if(p.v!==2){p.v=2;p.accent='azul';}return {...DEFAULT_PREFS,...p,order,hidden:Array.isArray(p.hidden)?p.hidden:[...DEFAULT_PREFS.hidden]};}
 let prefs=null;
 function hexA(hex,a){const n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
@@ -1011,8 +1072,8 @@ const shortcuts=[['Bolt','Transporte','Bolt'],['Almuerzo','Comida','Almuerzo'],[
 const RULES=[[/\b(bolt|uber|muv|taxi)\b/,'Transporte'],[/(farmacia|ultrason|punto farma|farmacenter)/,'Salud'],[/(petropar|copetrol|shell|puma|esso|combus|nafta)/,'Combustible'],[/(pedidos ?ya|mcdonald|burger|almuerzo|cena|desayuno|despensa|merienda)/,'Comida'],[/(spotify|google|apple|openai|chatgpt|gpt|claude|netflix|youtube)/,'Suscripciones'],[/(tigo|personal|claro|ande|essap|copaco|wifi|internet|basura)/,'Servicios'],[/veterinari/,'Mascotas'],[/iva digital/,'Impuestos']];
 
 /* ============ Navegación ============ */
-const PAGES=['home','mov','inbox','analysis','more','settings','debt','budget','tc','assets','fixed','plan','customize'];
-const TAB_FOR={inbox:'more',settings:'more',tc:'more',assets:'more',customize:'more',more:'more',plan:'more',debt:'more',budget:'more',fixed:'more'};
+const PAGES=['invoices','home','mov','inbox','analysis','more','settings','debt','budget','tc','assets','fixed','plan','customize'];
+const TAB_FOR={invoices:'more',inbox:'more',settings:'more',tc:'more',assets:'more',customize:'more',more:'more',plan:'more',debt:'more',budget:'more',fixed:'more'};
 const NAV_PLAN=['plan'];
 let currentPage='home';
 function go(page){currentPage=page;document.documentElement.classList.toggle('hide-fab',['customize','settings'].includes(page));PAGES.forEach(p=>$('page-'+p).hidden=p!==page);renderPage(page);document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.tab[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===(TAB_FOR[page]||page)));document.querySelectorAll('.nav-item[data-page]').forEach(b=>{if(NAV_PLAN.includes(page)&&b.dataset.page==='plan')b.classList.add('active');});moveBubble();window.scrollTo({top:0});}
@@ -1044,7 +1105,7 @@ async function load(manual){
 function applyData(data){
   if(!data||!Array.isArray(data.movimientos)||!data.opciones)throw new Error('La hoja devolvió datos incompletos.');
   S.rows=data.movimientos;S.opciones=data.opciones;S.hoy=data.hoy;S.pendientes=data.pendientes||[];S.gmail=data.gmail||{};S.url=data.url||'';S.sheetUrl=data.sheetUrl||'';
-  cards=S.cards=data.tarjetas||[];assets=S.assets=data.activos||[];fixeds=S.fixeds=data.fijos||[];finance=S.finance=data.finanzas||{acuerdos:[],limites:[]};
+  cards=S.cards=data.tarjetas||[];assets=S.assets=data.activos||[];fixeds=S.fixeds=data.fijos||[];invoices=S.invoices=Array.isArray(data.facturas)?data.facturas:[];finance=S.finance=data.finanzas||{acuerdos:[],limites:[]};
   catHistCache=null;
   if(!S.month)S.month=S.hoy.slice(0,7);
   configureAll();
@@ -1070,7 +1131,7 @@ function configureAll(){
   const names=[...new Set([...shortcuts.map(r=>r[2]).filter(Boolean),...S.rows.slice(-200).map(r=>r.detalle||r.etiqueta).filter(v=>v&&v.length<=60&&!['??','Ni idea'].includes(v))])];
   $('concepts').replaceChildren(...names.map(v=>{const op=node('option');op.value=v;return op;}));
   buildFormChips();
-  configureFinance(o,S.hoy);configureFixed(o,S.hoy);configureExtra(S.hoy);
+  configureFinance(o,S.hoy);configureFixed(o,S.hoy);if(!$('invMonth').value)$('invMonth').value=S.hoy.slice(0,7);if(!$('invDate').value)$('invDate').value=S.hoy;$('invSave').disabled=false;configureExtra(S.hoy);
   if(!$('inboxFrom').value){const never=!S.gmail.ultima;$('inboxFrom').value=never?'2026-10-13':addDays(S.hoy,-7);$('inboxTo').value=never?'2026-11-02':S.hoy;}
 }
 
@@ -1081,7 +1142,7 @@ function renderAll(){
   renderPage(currentPage);
 }
 // Solo se dibuja la pantalla visible: abrir y cambiar de mes es más rápido.
-const RENDERERS={plan:()=>renderPlan(),customize:()=>renderCustomize(),home:()=>renderHome(),mov:()=>renderMov(),inbox:()=>renderInbox(),analysis:()=>renderAnalysis(),settings:()=>renderSettings(),debt:()=>renderFinance(),budget:()=>renderBudgets(),tc:()=>renderCards(),assets:()=>renderAssets(),fixed:()=>renderFixed()};
+const RENDERERS={plan:()=>renderPlan(),customize:()=>renderCustomize(),home:()=>renderHome(),mov:()=>renderMov(),inbox:()=>renderInbox(),analysis:()=>renderAnalysis(),settings:()=>renderSettings(),debt:()=>renderFinance(),budget:()=>renderBudgets(),tc:()=>renderCards(),assets:()=>renderAssets(),fixed:()=>renderFixed(),invoices:()=>renderInvoices()};
 function renderPage(page){if(!S.ready||!RENDERERS[page])return;try{RENDERERS[page]();}catch(e){console.error(e);}}
 
 /* ============ Cálculos ============ */
@@ -1643,7 +1704,7 @@ function renderBudgets(){const month=$('budgetMonth').value,list=finance.limites
 function calcAgreement(){try{const total=amountValue('aTotal'),capital=amountValue('aCapital'),plan=installmentPlan(total,Number($('aCount').value),$('aFirst').value?amountValue('aFirst'):null);if(total<capital)throw new Error('El total debe ser igual o mayor que el capital.');$('aCalculation').textContent='Intereses y cargos: '+money(total-capital)+' · Primera: '+money(plan.first)+' · Habitual: '+money(plan.regular)+' · Última: '+money(plan.last);return {capital,total,cantidad:Number($('aCount').value),primera:plan.first};}catch(e){$('aCalculation').textContent=e.message;throw e;}}
 ['aCapital','aTotal','aCount','aFirst'].forEach(id=>$(id).oninput=()=>{try{calcAgreement();}catch(e){}});
 ['aCapital','aTotal','aFirst','bAmount','assetPrice','assetResidual','fixedAmount1','fixedAmount2'].forEach(id=>$(id).addEventListener('input',()=>{const raw=$(id).value.replace(/\D/g,'');if(raw.length<=13)$(id).value=raw?fmtNum(Number(raw)):'';}));
-function financeBusy(v){busy=v;for(const id of ['form','agreementForm','budgetForm','assetForm','tcForm','fixedForm'])for(const el of $(id).elements)el.disabled=v;}
+function financeBusy(v){busy=v;for(const id of ['form','agreementForm','budgetForm','assetForm','tcForm','fixedForm','invForm'])for(const el of $(id).elements)el.disabled=v;}
 function financeStatus(id,text,error=false){$(id).textContent=text;$(id).className='status '+(error?'error':'success');}
 $('agreementForm').onsubmit=async e=>{e.preventDefault();if(!S.ready||busy)return;let draft;try{draft={...calcAgreement(),hoja:$('aSheet').value,tipo:$('aType').value,entidad:$('aEntity').value.trim(),fecha:$('aDate').value,primerPago:$('aDue').value,cuenta:$('aAccount').value,metodo:$('aMethod').value,notas:$('aNotes').value};if(!draft.entidad||draft.primerPago<draft.fecha)throw new Error('Revisá la entidad y el primer vencimiento.');if(agreementPending&&JSON.stringify(agreementPending.draft)!==JSON.stringify(draft))throw new Error('El envío anterior quedó sin confirmar. Reintentá con los mismos datos.');if(!agreementPending)agreementPending={id:uuid(),draft};}catch(err){return financeStatus('agreementStatus',err.message,true);}financeBusy(true);try{const result=demo?{ok:true,id:(draft.hoja==='CUOTAS'?'CUO_':'DEU_')+agreementPending.id.slice(4)}:await rpc('guardarAcuerdo',{...draft,id:agreementPending.id});if(!result?.ok)throw new Error('No se confirmó el acuerdo.');if(demo){const plan=installmentPlan(draft.total,draft.cantidad,draft.primera);finance.acuerdos.push({...draft,id:result.id,fila:finance.acuerdos.length+2,regular:plan.regular,ultima:plan.last});}agreementPending=null;financeStatus('agreementStatus','Guardado en '+draft.hoja+'. ID: '+result.id);$('agreementForm').reset();financeBusy(false);if(demo)renderAll();else await load();}catch(err){financeBusy(false);financeStatus('agreementStatus',err.message+' Reintentá sin cambiar los datos.',true);}};
 $('budgetForm').onsubmit=async e=>{e.preventDefault();if(!S.ready||busy)return;let data;try{data={mes:$('bMonth').value,categoria:$('bCategory').value,limite:amountValue('bAmount')};}catch(err){return financeStatus('budgetStatus',err.message,true);}financeBusy(true);try{const result=demo?{ok:true}:await rpc('guardarLimite',data);if(!result?.ok)throw new Error('No se confirmó el límite.');if(demo){finance.limites=finance.limites.filter(l=>!(l.mes===data.mes&&l.categoria===data.categoria));finance.limites.push(data);S.finance=finance;}$('budgetMonth').value=data.mes;financeStatus('budgetStatus','Límite guardado.');financeBusy(false);if(demo)renderAll();else await load();}catch(err){financeBusy(false);financeStatus('budgetStatus',err.message,true);}};
@@ -1675,6 +1736,59 @@ function fixedDraft(){const second=$('fixedDay2').value;if(!second&&$('fixedAmou
 $('fixedForm').onsubmit=async e=>{e.preventDefault();if(!S.ready||busy)return;try{const d=fixedDraft();if(d.tipo==='UNICO'){const date=dueDate(d.inicio.slice(0,7)+'-'+String(d.dia1).padStart(2,'0'),0);if(date<d.inicio||d.fin&&date>d.fin)throw new Error('El pago único debe vencer dentro de la vigencia del mes inicial.');}if(!d.concepto||d.monto1<=0||d.dia1<1||d.dia1>31||d.fin&&d.fin<d.inicio||d.metodo==='CREDITO'&&!d.tarjeta||d.estado==='CANCELADO'&&(!d.cancelacion||d.cancelacion<d.inicio))throw new Error('Revisá concepto, importes, fechas y tarjeta.');if(fixedPending&&JSON.stringify(fixedPending.draft)!==JSON.stringify(d))throw new Error('Reintentá con los mismos datos del envío pendiente.');if(!fixedPending)fixedPending={id:uuid(),draft:d};financeBusy(true);const result=demo?{ok:true,id:d.fijoId||'FIJ_'+fixedPending.id.slice(4)}:await rpc('guardarFijo',{...d,id:fixedPending.id});if(!result?.ok)throw new Error('No se confirmó el gasto fijo.');if(demo){const saved={...d,id:result.id,total:d.monto1+(d.monto2||0),fila:d.fila||fixeds.length+2};const index=fixeds.findIndex(f=>d.fijoId?f.id===d.fijoId:d.fila&&f.fila===d.fila);if(index>=0)fixeds[index]=saved;else fixeds.push(saved);}fixedPending=null;financeStatus('fixedStatus','Gasto fijo guardado.');financeBusy(false);$('fixedNew').click();if(demo)renderAll();else await load();}catch(err){financeBusy(false);financeStatus('fixedStatus',err.message+' Conservá los datos y reintentá.',true);}};
 $('fixedNew').onclick=()=>{if(fixedPending)return financeStatus('fixedStatus','Resolvé el envío pendiente antes de crear otro.',true);$('fixedForm').reset();['fixedId','fixedRow','fixedOriginal'].forEach(id=>$(id).value='');$('fixedStart').value=S.hoy;$('fixedTitle').textContent='Registrar gasto fijo';};$('fixedMonth').onchange=renderFixed;
 
+/* ============ Facturas (RUC) ============ */
+// IVA incluido en el precio: 10 % → total/11; 5 % → total/21.
+const IVA_DAYS=[7,9,11,13,15,17,19,21,23,25];
+function rucDueDay(ruc){const m=String(ruc||'').match(/(\d)-\d$/);return m?IVA_DAYS[Number(m[1])]:null;}
+function nextBusinessDay(d){let x=d;for(let i=0;i<7;i++){const w=new Date(x+'T12:00:00Z').getUTCDay();if(w!==0&&w!==6)return x;x=addDays(x,1);}return x;}
+function invIva(f){return {iva10:Math.round((f.g10||0)/11),iva5:Math.round((f.g5||0)/21)};}
+function invMonthTotals(month){const list=invoices.filter(f=>f.fecha.slice(0,7)===month&&f.estado!=='ANULADA');const em=list.filter(f=>f.tipo==='EMITIDA'),re=list.filter(f=>f.tipo==='RECIBIDA');const iv=f=>{const t=invIva(f);return t.iva10+t.iva5;};return {billed:em.reduce((n,f)=>n+f.total,0),bought:re.reduce((n,f)=>n+f.total,0),debit:em.reduce((n,f)=>n+iv(f),0),credit:re.reduce((n,f)=>n+iv(f),0),list};}
+// Saldo a favor: si el IVA de compras supera al de ventas, la diferencia pasa al mes siguiente.
+function invCarryInto(month){const months=[...new Set(invoices.map(f=>f.fecha.slice(0,7)))].filter(x=>x<month).sort();let favor=0;for(const mm of months){const t=invMonthTotals(mm),r=t.debit-t.credit-favor;favor=r<0?-r:0;}return favor;}
+function renderInvoices(){
+  const month=$('invMonth').value||S.hoy.slice(0,7),t=invMonthTotals(month),carry=invCarryInto(month),result=t.debit-t.credit-carry,goal=prefs.invGoal||0;
+  $('invRucLabel').textContent='RUC '+(prefs.ruc||'—');$('invMonthName').textContent=MONTHS[Number(month.slice(5))-1]+' '+month.slice(0,4);
+  $('invBilled').replaceChildren(fmtNum(t.billed),h('small',null,'Gs'));
+  if(document.activeElement!==$('invGoal'))$('invGoal').value=goal?fmtNum(goal):'';
+  $('invGoalText').textContent=goal?(t.billed>=goal?'Llegaste a la meta del mes':'Te faltan '+money(goal-t.billed)+' para la meta'):'Definí una meta mensual';
+  $('invGoalBar').style.width=(goal?Math.min(100,t.billed/goal*100):0)+'%';
+  $('invDebit').textContent=money(t.debit);$('invCredit').textContent='−'+money(t.credit);
+  $('invCarryRow').hidden=!carry;$('invCarry').textContent='−'+money(carry);
+  $('invResultLabel').textContent=result>=0?'IVA a pagar':'Saldo a favor para el mes siguiente';$('invResult').textContent=money(Math.abs(result));
+  const day=rucDueDay(prefs.ruc),nm=addMonths(month,1);
+  if(day){const due=nextBusinessDay(nm+'-'+String(day).padStart(2,'0')),late=due<S.hoy;$('invDue').textContent=(late?'Venció el ':'Se declara y paga hasta el ')+dayLabel(due).toLowerCase()+' (Formulario 120). Si ese día es feriado, pasa al siguiente día hábil.';}
+  else $('invDue').textContent='Cargá tu RUC con el dígito verificador para ver el vencimiento.';
+  const f=$('invFilter').querySelector('.active').dataset.f,list=t.list.concat(invoices.filter(x=>x.fecha.slice(0,7)===month&&x.estado==='ANULADA')).filter(x=>!f||x.tipo===f).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  $('invCount').textContent=t.list.filter(x=>x.tipo==='EMITIDA').length+' emitidas · '+t.list.filter(x=>x.tipo==='RECIBIDA').length+' recibidas';
+  const el=$('invList');el.replaceChildren();
+  if(!list.length)el.append(h('div',{class:'empty'},h('b',null,'Sin facturas en este mes'),'Registrá tus ventas y las facturas de tus compras con el formulario.'));
+  for(const x of list){const sale=x.tipo==='EMITIDA',iv=invIva(x);el.append(h('div',{class:'item',role:'button',tabindex:'0',style:'cursor:pointer'+(x.estado==='ANULADA'?';opacity:.5':''),onclick:()=>editInvoice(x),onkeydown:e=>{if(e.key==='Enter')editInvoice(x);}},
+    h('span',{class:'avatar',style:'background:'+(sale?'rgba(74,222,154,.14)':'var(--accent-bg)')+';color:'+(sale?'#4ADE9A':'var(--accent-2)'),html:icon(sale?'up':'down')}),
+    h('div',{class:'main'},h('div',{class:'title'},x.nombre+(x.estado==='ANULADA'?' · anulada':'')),h('div',{class:'sub'},dmy(x.fecha)+(x.numero?' · '+x.numero:'')+(x.ruc?' · RUC '+x.ruc:'')+(x.concepto?' · '+x.concepto:''))),
+    h('div',{class:'amt'+(sale?' pos':'')},money(x.total),h('small',null,'IVA '+fmtNum(iv.iva10+iv.iva5)))));}
+}
+function invDraft(){return {facturaId:$('invId').value,tipo:$('invType').value,fecha:$('invDate').value,numero:$('invNumber').value.trim(),ruc:$('invRuc').value.trim(),nombre:$('invName').value.trim(),concepto:$('invConcept').value.trim(),g10:$('invG10').value?amountValue('invG10'):0,g5:$('invG5').value?amountValue('invG5'):0,exenta:$('invEx').value?amountValue('invEx'):0,estado:$('invState').value,notas:$('invNotes').value.trim()};}
+function setInvType(t){$('invType').value=t;$('invTypeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.t===t));const sale=t==='EMITIDA';$('invRucFieldLabel').textContent=sale?'RUC del cliente':'RUC del proveedor';$('invNameLabel').textContent=sale?'Cliente':'Proveedor';previewInvoice();}
+function previewInvoice(){try{const d=invDraft(),iv=invIva(d),tot=d.g10+d.g5+d.exenta;$('invPreview').textContent=tot?'Total '+money(tot)+' · IVA incluido '+money(iv.iva10+iv.iva5)+(d.tipo==='EMITIDA'?' (lo cobrás y lo declarás)':' (te lo descontás si la factura está a tu RUC)'):'';}catch(e){$('invPreview').textContent='Ingresá importes enteros, sin puntos de centavos.';}}
+function editInvoice(x){if(invPending)return financeStatus('invStatus','Reintentá el envío pendiente con los mismos datos.',true);setInvType(x.tipo);for(const [id,k] of [['invId','id'],['invDate','fecha'],['invNumber','numero'],['invRuc','ruc'],['invName','nombre'],['invConcept','concepto'],['invState','estado'],['invNotes','notas']])$(id).value=x[k]||'';$('invG10').value=x.g10?fmtNum(x.g10):'';$('invG5').value=x.g5?fmtNum(x.g5):'';$('invEx').value=x.exenta?fmtNum(x.exenta):'';$('invFormTitle').textContent='Editar factura';previewInvoice();$('invName').focus();}
+$('invTypeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setInvType(b.dataset.t);});
+$('invFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('invFilter').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));renderInvoices();});
+['invG10','invG5','invEx'].forEach(id=>$(id).addEventListener('input',()=>{const v=$(id).value.replace(/\D/g,'');$(id).value=v?fmtNum(Number(v)):'';previewInvoice();}));
+$('invMonth').onchange=renderInvoices;
+$('invGoal').addEventListener('input',()=>{const v=$('invGoal').value.replace(/\D/g,'');$('invGoal').value=v?fmtNum(Number(v)):'';});
+$('invGoal').addEventListener('change',()=>{const v=Number($('invGoal').value.replace(/\D/g,''))||0;prefs.invGoal=v;savePrefs();renderInvoices();});
+$('invNew').onclick=()=>{if(invPending)return financeStatus('invStatus','Resolvé el envío pendiente antes de cargar otra.',true);const t=$('invType').value;$('invForm').reset();$('invId').value='';$('invDate').value=S.hoy;setInvType(t);$('invFormTitle').textContent='Registrar factura';$('invPreview').textContent='';};
+$('invForm').onsubmit=async e=>{e.preventDefault();if(!S.ready||busy)return;try{const d=invDraft();
+  if(!d.nombre||!d.fecha||d.g10+d.g5+d.exenta<=0)throw new Error('Completá fecha, nombre y al menos un importe.');
+  if(d.numero&&!/^\d{3}-\d{3}-\d{7}$/.test(d.numero))throw new Error('El número va así: 001-001-0000123.');
+  if(d.ruc&&!/^\d{3,9}-\d$/.test(d.ruc))throw new Error('El RUC va con el dígito verificador, por ejemplo 1234567-8.');
+  if(invPending&&JSON.stringify(invPending.draft)!==JSON.stringify(d))throw new Error('Reintentá con los mismos datos del envío pendiente.');
+  if(!invPending)invPending={id:uuid(),draft:d};financeBusy(true);
+  const result=demo?{ok:true,id:d.facturaId||'FAC_'+invPending.id.slice(4)}:await rpc('guardarFactura',{...d,id:invPending.id});if(!result?.ok)throw new Error('No se confirmó la factura.');
+  if(demo){const iv=invIva(d),x={id:result.id,fecha:d.fecha,tipo:d.tipo,numero:d.numero,ruc:d.ruc,nombre:d.nombre,concepto:d.concepto,g10:d.g10,g5:d.g5,exenta:d.exenta,iva10:iv.iva10,iva5:iv.iva5,total:d.g10+d.g5+d.exenta,estado:d.estado,notas:d.notas};const o=invoices.findIndex(v=>v.id===result.id);if(o>=0)invoices[o]=x;else invoices.push(x);}
+  invPending=null;financeStatus('invStatus',result.duplicado?'Esa factura ya estaba guardada.':'Factura guardada.');financeBusy(false);$('invNew').click();$('invMonth').value=d.fecha.slice(0,7);if(demo)renderAll();else await load();
+}catch(err){financeBusy(false);financeStatus('invStatus',err.message+(invPending?' Conservá los datos y reintentá.':''),true);}};
+
 /* ============ Vista de prueba (solo fuera de Apps Script) ============ */
 let demoCache=null;
 function demoData(){
@@ -1687,6 +1801,7 @@ function demoData(){
   for(let i=2;i<=6;i++){const mm=addMonths(m,-i);[[3,'GASTO','Comida',300000+i*21000],[9,'GASTO','Transporte',120000],[12,'GASTO','Servicios',260000],[15,'INGRESO','Salario',2500000],[1,'INGRESO','Salario',2500000],[20,'GASTO','Aporte Familiar',400000-i*15000],[22,'GASTO','Combustible',180000]].forEach(([d,t,c,v])=>add(mm+'-'+String(d).padStart(2,'0'),t,c,v,'UENO','DEBITO',labels[c]||c));}
   demoCache={movimientos:rows,opciones:{tipos:['INGRESO','GASTO','INVERSION','PAGO TARJETA','PRESTAMO OTORGADO','COBRO PRESTAMO'],categorias:['Salario','Comida','Transporte','Mascotas','Costos financieros','Impuestos','Servicios','Suscripciones','Seguro','Combustible','Aporte Familiar','Prestamo','Inversion','Ropa','Otros','Salud'],cuentas:['CONTI','UENO','EFECTIVO','TU FINANCIERA','SAN CRISTOBAL','FAMILIAR','VAQUITA'],metodos:['DEBITO','CREDITO','EFECTIVO']},
     tarjetas:[{ID_TARJETA:'TC_UENO',BANCO:'ueno',NOMBRE_TARJETA:'TC ueno',ESTADO:'ACTIVA',LIMITE_CREDITO:2000000,DEUDA_EXTRACTO:640000,PAGO_TOTAL_VENCIMIENTO:640000,PROXIMO_VENCIMIENTO:addDays(hoy,6),FECHA_EXTRACTO:addDays(hoy,-14)}],activos:[],
+    facturas:[{id:'FAC_d1',fecha:day(2),tipo:'EMITIDA',numero:'001-001-0000001',ruc:'80012345-1',nombre:'Cliente de ejemplo S.A.',concepto:'Servicio mensual',g10:22000000,g5:0,exenta:0,iva10:2000000,iva5:0,total:22000000,estado:'VIGENTE',notas:''},{id:'FAC_d2',fecha:day(3),tipo:'RECIBIDA',numero:'002-001-0045678',ruc:'80098765-4',nombre:'Estación de servicio',concepto:'Combustible',g10:550000,g5:0,exenta:0,iva10:50000,iva5:0,total:550000,estado:'VIGENTE',notas:''},{id:'FAC_d3',fecha:day(4),tipo:'RECIBIDA',numero:'001-002-0001234',ruc:'80055555-0',nombre:'Proveedor de internet',concepto:'Internet',g10:220000,g5:0,exenta:0,iva10:20000,iva5:0,total:220000,estado:'VIGENTE',notas:''}],
     fijos:[{fila:2,categoria:'Servicios',concepto:'Wifi',tipo:'FIJO',dia1:15,dia2:null,monto1:120000,monto2:null,total:120000,id:'FIJ_wifi',inicio:'2026-01-01',fin:'',estado:'ACTIVO',cuenta:'UENO',metodo:'DEBITO',tarjeta:'',deuda:'',notas:''},{fila:3,categoria:'Suscripciones',concepto:'ChatGPT',tipo:'FIJO',dia1:24,dia2:null,monto1:130000,monto2:null,total:130000,id:'FIJ_gpt',inicio:'2026-01-01',fin:'',estado:'ACTIVO',cuenta:'UENO',metodo:'DEBITO',tarjeta:'',deuda:'',notas:''}],
     finanzas:{acuerdos:[{hoja:'CUOTAS',fila:2,id:'CUO_demo',entidad:'San Cristobal',tipo:'PRESTAMO',fecha:'2026-03-20',capital:3494000,cantidad:12,primera:388640,regular:388640,total:4663680,primerPago:'2026-04-06',ultima:388640,notas:'',cuenta:'UENO',metodo:'DEBITO'}],limites:[{mes:m,categoria:'TOTAL',limite:3000000},{mes:m,categoria:'Comida',limite:500000}]},
     pendientes:[{id:'PEN_1',fecha:addDays(hoy,-1),hora:'21:04',monto:24500,comercio:'Bolt',tipo:'GASTO',categoria:'Transporte',cuenta:'UENO',metodo:'DEBITO',tarjeta:'',asunto:'Compra aprobada con tu tarjeta ueno',moneda:'PYG'},{id:'PEN_2',fecha:addDays(hoy,-1),hora:'13:22',monto:58000,comercio:'Pedidos Ya',tipo:'GASTO',categoria:'Comida',cuenta:'UENO',metodo:'DEBITO',tarjeta:'',asunto:'Compra aprobada',moneda:'PYG'},{id:'PEN_3',fecha:day(3),hora:'19:10',monto:42000,comercio:'Heladería Amandau',tipo:'GASTO',categoria:'Comida',cuenta:'UENO',metodo:'DEBITO',tarjeta:'',asunto:'Compra aprobada',moneda:'PYG'},{id:'PEN_4',fecha:addDays(hoy,-2),hora:'10:01',monto:null,comercio:'Spotify',tipo:'GASTO',categoria:'Suscripciones',cuenta:'UENO',metodo:'DEBITO',tarjeta:'',asunto:'Compra internacional',moneda:'USD'}],
