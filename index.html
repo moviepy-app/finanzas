@@ -342,8 +342,8 @@ html.standalone body::before{content:"";position:fixed;top:0;left:0;right:0;heig
 .add-widget{display:block;margin:6px auto 0;background:var(--accent-bg);color:var(--accent-2);border:0;border-radius:999px;padding:10px 20px;font-weight:650;font-size:14px}
 .widget .stats{border:0;grid-template-columns:1fr 1fr;gap:0}
 .widget .stat{padding:12px 12px 12px 0}
-.widget .stat:nth-child(2),.widget .stat:nth-child(4){padding-left:14px;border-left:1px solid var(--line)}
-.widget .stat:nth-child(3){padding-left:0;border-left:0}
+.widget .stat:nth-child(even){padding-left:14px;border-left:1px solid var(--line)}
+.widget .stat:nth-child(odd){padding-left:0;border-left:0}
 .widget .stat:nth-child(n+3){border-top:1px solid var(--line)}
 .widget .stat .value{font-size:21px}
 .acc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
@@ -550,6 +550,9 @@ html.light .qa>span,html.light .pend-card{background:#fff}
     <button class="nav-item" data-page="mov" data-icon="list" title="Registros"><span class="lbl">Registros</span></button>
     <button class="nav-item" data-page="inbox" data-icon="inbox" title="Por confirmar"><span class="lbl">Por confirmar</span><span class="badge" data-badge hidden>0</span></button>
     <button class="nav-item" data-page="plan" data-icon="calendar" title="Planificación"><span class="lbl">Planificación</span></button>
+    <button class="nav-item" data-page="fixed" data-icon="repeat" title="Gastos fijos"><span class="lbl">Gastos fijos</span></button>
+    <button class="nav-item" data-page="debt" data-icon="clock" title="Cuotas y deudas"><span class="lbl">Cuotas y deudas</span></button>
+    <button class="nav-item" data-page="budget" data-icon="target" title="Límites de gasto"><span class="lbl">Límites de gasto</span></button>
     <button class="nav-item" data-page="analysis" data-icon="chart" title="Estadísticas"><span class="lbl">Estadísticas</span></button>
     <div class="nav-label lbl">Patrimonio</div>
     <button class="nav-item" data-page="tc" data-icon="card" title="Tarjetas"><span class="lbl">Tarjetas</span></button>
@@ -608,6 +611,8 @@ html.light .qa>span,html.light .pend-card{background:#fff}
           <div class="stats">
             <div class="stat"><div class="label">Entradas sin préstamos</div><div class="value pos" id="kIncome">—</div><div class="foot" id="kIncomeFoot"></div></div>
             <div class="stat"><div class="label">Resultado</div><div class="value" id="kNet">—</div><div class="foot">Entradas menos gastos</div></div>
+            <div class="stat"><div class="label">Entradas totales con préstamos</div><div class="value" id="kIncomeAll">—</div><div class="foot">Incluye el dinero recibido de préstamos</div></div>
+            <div class="stat"><div class="label">Aportes e inversión</div><div class="value" id="kInvest">—</div><div class="foot">Aportes registrados</div></div>
             <div class="stat"><div class="label">Pagos de tarjeta</div><div class="value" id="kCards">—</div><div class="foot">Aparte de los gastos</div></div>
             <div class="stat click" data-goto="inbox"><div class="label">Por confirmar</div><div class="value" id="kInbox">—</div><div class="foot">Avisos del banco</div></div>
           </div>
@@ -739,6 +744,9 @@ html.light .qa>span,html.light .pend-card{background:#fff}
         <button class="tile" data-goto="mov"><span class="ti" style="--c:#30d158" data-icon="list"></span><b>Registros</b></button>
         <button class="tile" data-goto="inbox"><span class="ti" style="--c:#ff9f0a" data-icon="inbox"></span><b>Por confirmar</b></button>
         <button class="tile" data-goto="plan"><span class="ti" style="--c:#1f6bff" data-icon="calendar"></span><b>Planificación</b></button>
+        <button class="tile" data-goto="fixed"><span class="ti" style="--c:#5e5ce6" data-icon="repeat"></span><b>Gastos fijos</b></button>
+        <button class="tile" data-goto="debt"><span class="ti" style="--c:#ff453a" data-icon="clock"></span><b>Cuotas y deudas</b></button>
+        <button class="tile" data-goto="budget"><span class="ti" style="--c:#ffd60a" data-icon="target"></span><b>Límites de gasto</b></button>
         <button class="tile" data-goto="tc"><span class="ti" style="--c:#0a84ff" data-icon="card"></span><b>Tarjetas</b></button>
         <button class="tile" data-goto="assets"><span class="ti" style="--c:#bf5af2" data-icon="box"></span><b>Activos</b></button>
         <button class="tile" data-goto="customize"><span class="ti" style="--c:#ff375f" data-icon="sliders"></span><b>Personalizar</b></button>
@@ -1015,7 +1023,7 @@ const RULES=[[/\b(bolt|uber|muv|taxi)\b/,'Transporte'],[/(farmacia|ultrason|punt
 /* ============ Navegación ============ */
 const PAGES=['home','mov','inbox','analysis','more','settings','debt','budget','tc','assets','fixed','plan','customize'];
 const TAB_FOR={inbox:'more',settings:'more',tc:'more',assets:'more',customize:'more',more:'more',plan:'more',debt:'more',budget:'more',fixed:'more'};
-const NAV_PLAN=['plan','debt','budget','fixed'];
+const NAV_PLAN=['plan'];
 let currentPage='home';
 function go(page){currentPage=page;document.documentElement.classList.toggle('hide-fab',['customize','settings'].includes(page));PAGES.forEach(p=>$('page-'+p).hidden=p!==page);renderPage(page);document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.tab[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===(TAB_FOR[page]||page)));document.querySelectorAll('.nav-item[data-page]').forEach(b=>{if(NAV_PLAN.includes(page)&&b.dataset.page==='plan')b.classList.add('active');});moveBubble();window.scrollTo({top:0});}
 function moveBubble(){const bar=$('tabbar'),tabs=[...bar.querySelectorAll('.tab')],act=bar.querySelector('.tab.active')||tabs[0],i=tabs.indexOf(act);bar.style.setProperty('--i',i);$('tabBubble').innerHTML=icon(act.dataset.icon);}
@@ -1118,6 +1126,7 @@ function renderHome(){
   {const net0=inc.withoutLoans-spent;$('hIncome').textContent=fmtNum(inc.withoutLoans);$('hNet').textContent=(net0<0?'−':'+')+fmtNum(Math.abs(net0));$('todayLabel').textContent=dayLabel(S.hoy)==='Hoy'?cap(new Intl.DateTimeFormat('es-PY',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(S.hoy+'T12:00:00Z'))):'';}
   $('kIncome').textContent=money(inc.withoutLoans);$('kIncomeFoot').textContent=inc.received?'Más '+money(inc.received)+' en préstamos':'Sin préstamos recibidos';
   const net=inc.withoutLoans-spent;$('kNet').textContent=(net<0?'−':'')+money(Math.abs(net));$('kNet').className='value '+(net<0?'neg':'pos');
+  $('kIncomeAll').textContent=money(inc.withLoans);$('kInvest').textContent=money(sum(rows.filter(r=>r.tipo==='INVERSION')));
   $('kCards').textContent=money(sum(rows.filter(r=>r.tipo==='PAGO TARJETA')));
   $('kInbox').textContent=S.pendientes.length;
   renderAccounts(rows);renderHomeBudgets(rows);drawTrend($('homeTrend'),S.month);
