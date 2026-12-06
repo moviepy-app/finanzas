@@ -1787,7 +1787,7 @@ $('invForm').onsubmit=async e=>{e.preventDefault();if(!S.ready||busy)return;try{
   const result=demo?{ok:true,id:d.facturaId||'FAC_'+invPending.id.slice(4)}:await rpc('guardarFactura',{...d,id:invPending.id});if(!result?.ok)throw new Error('No se confirmó la factura.');
   if(demo){const iv=invIva(d),x={id:result.id,fecha:d.fecha,tipo:d.tipo,numero:d.numero,ruc:d.ruc,nombre:d.nombre,concepto:d.concepto,g10:d.g10,g5:d.g5,exenta:d.exenta,iva10:iv.iva10,iva5:iv.iva5,total:d.g10+d.g5+d.exenta,estado:d.estado,notas:d.notas};const o=invoices.findIndex(v=>v.id===result.id);if(o>=0)invoices[o]=x;else invoices.push(x);}
   invPending=null;financeStatus('invStatus',result.duplicado?'Esa factura ya estaba guardada.':'Factura guardada.');financeBusy(false);$('invNew').click();$('invMonth').value=d.fecha.slice(0,7);if(demo)renderAll();else await load();
-}catch(err){financeBusy(false);financeStatus('invStatus',err.message+(invPending?' Conservá los datos y reintentá.':''),true);}};
+}catch(err){financeBusy(false);if(err.message==='Acción desconocida.'){invPending=null;return financeStatus('invStatus','Para guardar facturas en tu hoja falta actualizar el código de Apps Script. Cuando lo hagas, esto funciona solo.',true);}financeStatus('invStatus',err.message+(invPending?' Conservá los datos y reintentá.':''),true);}};
 
 /* ============ Vista de prueba (solo fuera de Apps Script) ============ */
 let demoCache=null;
