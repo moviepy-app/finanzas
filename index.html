@@ -534,6 +534,8 @@ html.light .qa>span,html.light .pend-card{background:#fff}
 .inv-row.total{border-bottom:0;padding-top:14px}.inv-row.total span{color:var(--text);font-weight:700}.inv-row.total b{font-size:22px}
 .inv-due{margin:6px 0 0;font-size:13px;color:var(--muted)}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#invBox img{object-fit:cover}
+.inv-file-actions{display:flex;gap:14px;margin-top:6px;font-size:13px}
 #invTypeSeg button{flex:1;white-space:nowrap;font-size:13.5px}
 @media (max-width:860px){.inv-hero{grid-template-columns:1fr}.inv-big{font-size:40px}.row3{grid-template-columns:1fr 1fr}}
 </style>
@@ -891,7 +893,8 @@ html.light .qa>span,html.light .pend-card{background:#fff}
           <div class="list" id="invList" style="margin-top:8px"></div>
           <p class="hint">Cargá cada factura por el monto real que figura en ella, con IVA incluido. Las compras solo descuentan IVA si la factura está a tu RUC y corresponde a tu actividad.</p>
         </div>
-        <form id="invForm" class="panel" autocomplete="off"><h2 id="invFormTitle">Registrar factura</h2><div style="height:12px"></div><input type="hidden" id="invId">
+        <form id="invForm" class="panel" autocomplete="off"><div class="card-head" style="margin-bottom:12px"><h2 id="invFormTitle">Registrar factura</h2><label class="btn sm" data-icon="receipt">Subir foto o PDF<input type="file" id="invFile" accept="image/*,application/pdf" hidden></label></div><input type="hidden" id="invId">
+          <div class="receipt" id="invBox" hidden><img id="invImg" alt="Factura"><div class="main"><div id="invOcrStatus">Leyendo la factura…</div><div class="progress" id="invProg"><i style="width:5%"></i></div><div class="inv-file-actions"><a id="invOpen" href="#" target="_blank" rel="noopener" hidden>Ver archivo guardado</a><button type="button" class="link" id="invDrop" hidden>Quitar archivo</button></div></div></div>
           <div class="segmented" id="invTypeSeg"><button type="button" class="active" data-t="EMITIDA">Venta (la emití)</button><button type="button" data-t="RECIBIDA">Compra (me la dieron)</button></div>
           <input type="hidden" id="invType" value="EMITIDA">
           <div class="row" style="margin-top:12px"><div class="field"><label for="invDate">Fecha</label><input id="invDate" type="date" required></div><div class="field"><label for="invNumber">Número</label><input id="invNumber" maxlength="15" placeholder="001-001-0000123" inputmode="numeric"></div></div>
@@ -1622,20 +1625,20 @@ async function imageToCanvas(src){
   if(sumL/(px.length/4)<110)for(let i=0;i<px.length;i+=4){px[i]=px[i+1]=px[i+2]=255-px[i];} // capturas en modo oscuro
   ctx.putImageData(d,0,0);return c;
 }
-async function ocr(source){
+async function ocr(source,prog=receiptState){
   await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
-  const r=await Tesseract.recognize(source,'spa',{logger:m=>{if(m.status==='recognizing text')receiptState('Leyendo el texto…',30+m.progress*70);else if(/load|init/.test(m.status||''))receiptState('Preparando el lector (solo la primera vez tarda más)…',Math.min(30,(m.progress||0)*30));}});
+  const r=await Tesseract.recognize(source,'spa',{logger:m=>{if(m.status==='recognizing text')prog('Leyendo el texto…',30+m.progress*70);else if(/load|init/.test(m.status||''))prog('Preparando el lector (solo la primera vez tarda más)…',Math.min(30,(m.progress||0)*30));}});
   return r.data.text||'';
 }
-async function pdfText(file){
+async function pdfText(file,prog=receiptState,img=$('receiptImg')){
   const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
   const doc=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;let text='';
   for(let i=1;i<=Math.min(doc.numPages,2);i++){const c=await (await doc.getPage(i)).getTextContent();text+=c.items.map(it=>it.str+(it.hasEOL?'\n':' ')).join('')+'\n';}
   if(text.replace(/\s/g,'').length>=20)return text;
   const page=await doc.getPage(1),vp=page.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
-  await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;$('receiptImg').src=cv.toDataURL('image/jpeg',.6);
-  return ocr(cv);
+  await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;img.src=cv.toDataURL('image/jpeg',.6);
+  return ocr(cv,prog);
 }
 const MESES={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
 function parseReceipt(text){
@@ -1764,30 +1767,79 @@ function renderInvoices(){
   if(!list.length)el.append(h('div',{class:'empty'},h('b',null,'Sin facturas en este mes'),'Registrá tus ventas y las facturas de tus compras con el formulario.'));
   for(const x of list){const sale=x.tipo==='EMITIDA',iv=invIva(x);el.append(h('div',{class:'item',role:'button',tabindex:'0',style:'cursor:pointer'+(x.estado==='ANULADA'?';opacity:.5':''),onclick:()=>editInvoice(x),onkeydown:e=>{if(e.key==='Enter')editInvoice(x);}},
     h('span',{class:'avatar',style:'background:'+(sale?'rgba(74,222,154,.14)':'var(--accent-bg)')+';color:'+(sale?'#4ADE9A':'var(--accent-2)'),html:icon(sale?'up':'down')}),
-    h('div',{class:'main'},h('div',{class:'title'},x.nombre+(x.estado==='ANULADA'?' · anulada':'')),h('div',{class:'sub'},dmy(x.fecha)+(x.numero?' · '+x.numero:'')+(x.ruc?' · RUC '+x.ruc:'')+(x.concepto?' · '+x.concepto:''))),
+    h('div',{class:'main'},h('div',{class:'title'},x.nombre+(x.estado==='ANULADA'?' · anulada':'')+(x.archivo?' · con archivo':'')),h('div',{class:'sub'},dmy(x.fecha)+(x.numero?' · '+x.numero:'')+(x.ruc?' · RUC '+x.ruc:'')+(x.concepto?' · '+x.concepto:''))),
     h('div',{class:'amt'+(sale?' pos':'')},money(x.total),h('small',null,'IVA '+fmtNum(iv.iva10+iv.iva5)))));}
 }
 function invDraft(){return {facturaId:$('invId').value,tipo:$('invType').value,fecha:$('invDate').value,numero:$('invNumber').value.trim(),ruc:$('invRuc').value.trim(),nombre:$('invName').value.trim(),concepto:$('invConcept').value.trim(),g10:$('invG10').value?amountValue('invG10'):0,g5:$('invG5').value?amountValue('invG5'):0,exenta:$('invEx').value?amountValue('invEx'):0,estado:$('invState').value,notas:$('invNotes').value.trim()};}
 function setInvType(t){$('invType').value=t;$('invTypeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.t===t));const sale=t==='EMITIDA';$('invRucFieldLabel').textContent=sale?'RUC del cliente':'RUC del proveedor';$('invNameLabel').textContent=sale?'Cliente':'Proveedor';previewInvoice();}
 function previewInvoice(){try{const d=invDraft(),iv=invIva(d),tot=d.g10+d.g5+d.exenta;$('invPreview').textContent=tot?'Total '+money(tot)+' · IVA incluido '+money(iv.iva10+iv.iva5)+(d.tipo==='EMITIDA'?' (lo cobrás y lo declarás)':' (te lo descontás si la factura está a tu RUC)'):'';}catch(e){$('invPreview').textContent='Ingresá importes enteros, sin puntos de centavos.';}}
-function editInvoice(x){if(invPending)return financeStatus('invStatus','Reintentá el envío pendiente con los mismos datos.',true);setInvType(x.tipo);for(const [id,k] of [['invId','id'],['invDate','fecha'],['invNumber','numero'],['invRuc','ruc'],['invName','nombre'],['invConcept','concepto'],['invState','estado'],['invNotes','notas']])$(id).value=x[k]||'';$('invG10').value=x.g10?fmtNum(x.g10):'';$('invG5').value=x.g5?fmtNum(x.g5):'';$('invEx').value=x.exenta?fmtNum(x.exenta):'';$('invFormTitle').textContent='Editar factura';previewInvoice();$('invName').focus();}
+function editInvoice(x){if(invPending)return financeStatus('invStatus','Reintentá el envío pendiente con los mismos datos.',true);setInvType(x.tipo);for(const [id,k] of [['invId','id'],['invDate','fecha'],['invNumber','numero'],['invRuc','ruc'],['invName','nombre'],['invConcept','concepto'],['invState','estado'],['invNotes','notas']])$(id).value=x[k]||'';$('invG10').value=x.g10?fmtNum(x.g10):'';$('invG5').value=x.g5?fmtNum(x.g5):'';$('invEx').value=x.exenta?fmtNum(x.exenta):'';$('invFormTitle').textContent='Editar factura';invAttach=null;$('invImg').src='';if(x.archivo){$('invBox').hidden=false;$('invBox').className='receipt ok';$('invOcrStatus').textContent='Esta factura tiene un archivo guardado. Si subís otro, lo reemplaza.';$('invProg').firstElementChild.style.width='100%';$('invOpen').href=x.archivo;$('invOpen').hidden=false;$('invDrop').hidden=true;}else $('invBox').hidden=true;previewInvoice();$('invName').focus();}
 $('invTypeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setInvType(b.dataset.t);});
 $('invFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('invFilter').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));renderInvoices();});
 ['invG10','invG5','invEx'].forEach(id=>$(id).addEventListener('input',()=>{const v=$(id).value.replace(/\D/g,'');$(id).value=v?fmtNum(Number(v)):'';previewInvoice();}));
 $('invMonth').onchange=renderInvoices;
 $('invGoal').addEventListener('input',()=>{const v=$('invGoal').value.replace(/\D/g,'');$('invGoal').value=v?fmtNum(Number(v)):'';});
 $('invGoal').addEventListener('change',()=>{const v=Number($('invGoal').value.replace(/\D/g,''))||0;prefs.invGoal=v;savePrefs();renderInvoices();});
-$('invNew').onclick=()=>{if(invPending)return financeStatus('invStatus','Resolvé el envío pendiente antes de cargar otra.',true);const t=$('invType').value;$('invForm').reset();$('invId').value='';$('invDate').value=S.hoy;setInvType(t);$('invFormTitle').textContent='Registrar factura';$('invPreview').textContent='';};
+$('invNew').onclick=()=>{if(invPending)return financeStatus('invStatus','Resolvé el envío pendiente antes de cargar otra.',true);const t=$('invType').value;$('invForm').reset();$('invId').value='';$('invDate').value=S.hoy;setInvType(t);$('invFormTitle').textContent='Registrar factura';$('invPreview').textContent='';invAttach=null;$('invBox').hidden=true;$('invImg').src='';};
 $('invForm').onsubmit=async e=>{e.preventDefault();if(!S.ready||busy)return;try{const d=invDraft();
   if(!d.nombre||!d.fecha||d.g10+d.g5+d.exenta<=0)throw new Error('Completá fecha, nombre y al menos un importe.');
   if(d.numero&&!/^\d{3}-\d{3}-\d{7}$/.test(d.numero))throw new Error('El número va así: 001-001-0000123.');
   if(d.ruc&&!/^\d{3,9}-\d$/.test(d.ruc))throw new Error('El RUC va con el dígito verificador, por ejemplo 1234567-8.');
   if(invPending&&JSON.stringify(invPending.draft)!==JSON.stringify(d))throw new Error('Reintentá con los mismos datos del envío pendiente.');
   if(!invPending)invPending={id:uuid(),draft:d};financeBusy(true);
-  const result=demo?{ok:true,id:d.facturaId||'FAC_'+invPending.id.slice(4)}:await rpc('guardarFactura',{...d,id:invPending.id});if(!result?.ok)throw new Error('No se confirmó la factura.');
-  if(demo){const iv=invIva(d),x={id:result.id,fecha:d.fecha,tipo:d.tipo,numero:d.numero,ruc:d.ruc,nombre:d.nombre,concepto:d.concepto,g10:d.g10,g5:d.g5,exenta:d.exenta,iva10:iv.iva10,iva5:iv.iva5,total:d.g10+d.g5+d.exenta,estado:d.estado,notas:d.notas};const o=invoices.findIndex(v=>v.id===result.id);if(o>=0)invoices[o]=x;else invoices.push(x);}
+  const result=demo?{ok:true,id:d.facturaId||'FAC_'+invPending.id.slice(4)}:await rpc('guardarFactura',{...d,id:invPending.id,archivo:invAttach?{mime:invAttach.mime,base64:invAttach.base64}:null});if(!result?.ok)throw new Error('No se confirmó la factura.');
+  if(demo){const iv=invIva(d),x={id:result.id,fecha:d.fecha,tipo:d.tipo,numero:d.numero,ruc:d.ruc,nombre:d.nombre,concepto:d.concepto,g10:d.g10,g5:d.g5,exenta:d.exenta,iva10:iv.iva10,iva5:iv.iva5,total:d.g10+d.g5+d.exenta,estado:d.estado,notas:d.notas};x.archivo=invAttach?invAttach.url:(invoices.find(v=>v.id===result.id)?.archivo||'');const o=invoices.findIndex(v=>v.id===result.id);if(o>=0)invoices[o]=x;else invoices.push(x);}
   invPending=null;financeStatus('invStatus',result.duplicado?'Esa factura ya estaba guardada.':'Factura guardada.');financeBusy(false);$('invNew').click();$('invMonth').value=d.fecha.slice(0,7);if(demo)renderAll();else await load();
 }catch(err){financeBusy(false);if(err.message==='Acción desconocida.'){invPending=null;return financeStatus('invStatus','Para guardar facturas en tu hoja falta actualizar el código de Apps Script. Cuando lo hagas, esto funciona solo.',true);}financeStatus('invStatus',err.message+(invPending?' Conservá los datos y reintentá.':''),true);}};
+
+/* Foto o PDF de la factura: se lee en el teléfono y se guarda en tu Drive al confirmar */
+let invAttach=null;
+function invState(text,pct,cls){$('invBox').hidden=false;$('invBox').className='receipt'+(cls?' '+cls:'');$('invOcrStatus').textContent=text;if(pct!=null)$('invProg').firstElementChild.style.width=Math.max(5,pct)+'%';}
+const readAsB64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(new Error('No se pudo leer el archivo.'));r.readAsDataURL(blob);});
+async function compressImage(url){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('No se pudo abrir la imagen.'));i.src=url;});const sc=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return new Promise(res=>c.toBlob(res,'image/jpeg',.72));}
+function parseInvoice(text){
+  const raw=String(text||'').replace(/ /g,' '),lines=raw.split(/\n+/).map(l=>l.replace(/[ \t]+/g,' ').trim()).filter(Boolean),flat=lines.join('\n'),low=norm(flat);
+  const base=parseReceipt(text),num=v=>Number(String(v).replace(/[.,\s]/g,''));
+  const nro=flat.match(/\b(\d{3})\s*-\s*(\d{3})\s*-\s*(\d{7})\b/),numero=nro?nro[1]+'-'+nro[2]+'-'+nro[3]:'';
+  const mine=String(prefs.ruc||'').replace(/\s/g,''),rucs=[...flat.matchAll(/\b(\d{5,9})\s*-\s*(\d)\b/g)].map(m=>({v:m[1]+'-'+m[2],i:m.index})).filter(r=>!numero||!numero.includes(r.v));
+  const firstIsMine=rucs.length&&rucs[0].v===mine,other=rucs.find(r=>r.v!==mine);
+  const tipo=firstIsMine?'EMITIDA':(rucs.some(r=>r.v===mine)?'RECIBIDA':'');
+  // Totales: buscar "total" con el mayor monto y la liquidación del IVA
+  const amt=s=>{const m=String(s).match(/(\d{1,3}(?:[.,]\d{3})+|\d{3,})(?!\d)/g);return m?m.map(num).filter(n=>Number.isSafeInteger(n)):[];};
+  let total=0;for(const l of lines){const n=norm(l);if(/total/.test(n)&&!/iva|gravad|exent|sub ?total|liquid/.test(n)){const a=amt(l);if(a.length)total=Math.max(total,...a);}}
+  if(!total&&base.monto)total=base.monto;
+  let iva10=0,iva5=0;const liq=lines.filter(l=>/iva|liquid/i.test(norm(l))).join(' ');
+  const m10=liq.match(/10\s*%\)?\s*:?\s*(?:gs\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+)/i),m5=liq.match(/(?<!1)5\s*%\)?\s*:?\s*(?:gs\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+)/i);
+  if(m10)iva10=num(m10[1]);if(m5)iva5=num(m5[1]);
+  let g10=iva10*11,g5=iva5*21;if(total&&(g10||g5)){if(Math.abs(g10+g5-total)<=Math.max(30,total*.002)){const d=total-g10-g5;if(g10)g10+=d;else g5+=d;}}
+  let exenta=total&&(g10||g5)?Math.max(0,total-g10-g5):0;if(exenta<=Math.max(30,total*.002))exenta=0;
+  if(total&&!g10&&!g5){g10=/exent/.test(low)&&!/10 ?%/.test(low)?0:total;exenta=g10?0:total;}
+  // Nombre: razón social del cliente o del emisor
+  let nombre='';const pick=keys=>{for(let i=0;i<lines.length;i++){const n=norm(lines[i]);for(const k of keys){const j=n.indexOf(k);if(j>=0){let v=lines[i].slice(j+k.length).replace(/^[\s:.\-]+/,'');if(!v&&lines[i+1])v=lines[i+1];v=v.replace(/\b(ruc|c\.?i\.?)\b.*$/i,'').replace(/[^\p{L}\d .&'\-]/gu,'').trim();if(v.length>=3)return v.slice(0,80);}}}return '';};
+  const t=tipo||$('invType').value;
+  if(t==='EMITIDA')nombre=pick(['nombre o razon social','razon social','senor(es)','senores','cliente']);
+  else{const top=lines.slice(0,8).find(l=>/(s\.?a\.?|s\.?r\.?l\.?|e\.?a\.?s\.?|sociedad|comercial|estacion|farmacia|super)/i.test(l)&&!/\d{4,}/.test(l));nombre=top||base.detalle||'';}
+  return {tipo,numero,ruc:other?other.v:'',nombre:nombre.trim(),fecha:base.fecha,total,g10,g5,exenta};
+}
+async function readInvoiceFile(file){
+  if(!file)return;if(file.size>15e6){invState('El archivo es muy grande (máximo 15 MB).',null,'err');return;}
+  const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name),url=isPdf?'':URL.createObjectURL(file);$('invImg').src=url||'';$('invOpen').hidden=true;$('invDrop').hidden=false;
+  invState(isPdf?'Leyendo el PDF…':'Preparando la imagen…',5);
+  try{
+    const blob=isPdf?file:await compressImage(url);if(blob.size>8*1024*1024)throw new Error('El archivo supera 8 MB. Probá con una foto más liviana.');
+    invAttach={mime:isPdf?'application/pdf':'image/jpeg',base64:await readAsB64(blob),url:URL.createObjectURL(blob)};
+    const text=isPdf?await pdfText(file,invState,$('invImg')):await ocr(await imageToCanvas(url),invState),r=parseInvoice(text);
+    if(r.tipo&&r.tipo!==$('invType').value)setInvType(r.tipo);
+    if(r.fecha)$('invDate').value=r.fecha;if(r.numero)$('invNumber').value=r.numero;if(r.ruc)$('invRuc').value=r.ruc;if(r.nombre&&!$('invName').value)$('invName').value=r.nombre;
+    if(r.total){$('invG10').value=r.g10?fmtNum(r.g10):'';$('invG5').value=r.g5?fmtNum(r.g5):'';$('invEx').value=r.exenta?fmtNum(r.exenta):'';}
+    previewInvoice();
+    const got=[r.numero?'número':null,r.fecha?'fecha':null,r.ruc?'RUC':null,r.nombre?'nombre':null,r.total?'montos':null].filter(Boolean);
+    invState(got.length?'Leí '+got.join(', ')+'. Revisá todo antes de guardar; el archivo se guarda junto con la factura.':'No encontré datos claros. Completalos a mano; el archivo igual se guarda con la factura.',100,got.length?'ok':'err');
+  }catch(e){invState(e.message||'No se pudo leer la factura.',null,'err');}
+  finally{$('invFile').value='';}
+}
+$('invFile').addEventListener('change',e=>readInvoiceFile(e.target.files[0]));
+$('invDrop').addEventListener('click',()=>{invAttach=null;$('invBox').hidden=true;$('invImg').src='';});
 
 /* ============ Vista de prueba (solo fuera de Apps Script) ============ */
 let demoCache=null;
