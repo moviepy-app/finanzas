@@ -3,19 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Finance Control</title>
-<meta name="theme-color" content="#09090b">
+<title>tegu</title>
+<meta name="theme-color" content="#F4F7FD">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Finance">
+<meta name="apple-mobile-web-app-title" content="tegu">
 <meta name="description" content="Tus finanzas personales en guaraníes.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:dark;
@@ -538,6 +538,68 @@ html.light .qa>span,html.light .pend-card{background:#fff}
 .inv-file-actions{display:flex;gap:14px;margin-top:6px;font-size:13px}
 #invTypeSeg button{flex:1;white-space:nowrap;font-size:13.5px}
 @media (max-width:860px){.inv-hero{grid-template-columns:1fr}.inv-big{font-size:40px}.row3{grid-template-columns:1fr 1fr}}
+
+/* ===== Identidad visual tegu ===== */
+:root,html.light{color-scheme:light;
+  --bg:#F4F7FD;--surface:#FFFFFF;--surface-2:#EEF2FB;--surface-3:#E4EAFF;--line:#D5DDEE;--line-2:#C3CDE3;
+  --text:#0C1C3D;--soft:#2B3A5C;--muted:#4A5878;
+  --accent:#1F3BFF;--accent-2:#1F3BFF;--accent-bg:#E4EAFF;--on-accent:#FFFFFF;
+  --marino:#002558;--hero:#002558;--lima:#C8F25A;--on-lima:#002558;--rosa:#FF9EBB;--rosa-soft:#FFE3EC;--bordo:#4A0F2A;
+  --pos:#1B7F4B;--neg:#C8372D;--warn:#9A6700;
+  --display:'Space Grotesk',Inter,-apple-system,sans-serif;--r:20px}
+html:not(.light){color-scheme:dark;
+  --bg:#0A1430;--surface:#111D3F;--surface-2:#17254D;--surface-3:#1F2F5C;--line:#26355E;--line-2:#33457A;
+  --text:#EEF2FB;--soft:#CBD4E8;--muted:#A6B2CE;
+  --accent:#7C93FF;--accent-2:#7C93FF;--accent-bg:#17254D;--on-accent:#0A1430;
+  --marino:#1C3A82;--hero:#1C3A82;--rosa-soft:#3A1428;--bordo:#6A1A3E;
+  --pos:#4CC98A;--neg:#FF8A7A;--warn:#F6C560}
+body,button,input,select,textarea{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+body{background:var(--bg);color:var(--text)}
+h1,h2,h3,.big,.value,.inv-big,.hero-tiles b,.amt,.amount,.inv-row.total b,.kpi .value{font-family:var(--display)}
+h1{font-weight:700;letter-spacing:-.02em}
+.amt,.value,.big,.inv-big,.hero-tiles b{font-variant-numeric:tabular-nums}
+svg.i{stroke-width:2}
+a{color:var(--accent)}
+.sidebar{background:var(--surface)!important;border-color:var(--line)}
+.widget,.panel,.card,.kpi,.p-card,.finance-card,.inv-tax,.pend-card,.qa>span{border-radius:20px}
+.widget,.panel,.card,.kpi,.p-card,.inv-tax,.pend-card{background:var(--surface)}
+html.light .widget,html.light .panel,html.light .card,html.light .kpi,html.light .inv-tax,html.light .pend-card{border:1px solid var(--line)}
+.btn,.primarybtn,.btn.primary,input,select,.segmented,.nav-item,.nav-toggle{border-radius:14px}
+.btn.primary,.primarybtn,html.light .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.badge{background:var(--accent);color:var(--on-accent)}
+.chip.active{color:var(--text)}
+.nav-item.active{background:var(--accent-bg)!important;color:var(--text)}
+.nav-item.active svg{color:var(--accent)}
+.notice,html.light .notice{background:var(--accent-bg);border-color:transparent;color:var(--text)}
+/* Logo */
+.tegu-logo{display:inline-flex;align-items:center;gap:8px;color:var(--marino)}
+html:not(.light) .tegu-logo{color:var(--text)}
+.tegu-sym{width:26px;height:26px;color:var(--marino);flex:none}
+html:not(.light) .tegu-sym{color:var(--lima)}
+.tegu-word{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:24px;letter-spacing:-.03em;line-height:1}
+/* Tarjeta de saldo: el color fuerte vive acá */
+.widget[data-widget="resumen"],.inv-main{background:var(--hero)!important;border:0!important;color:#fff}
+.widget[data-widget="resumen"]::before,.inv-main::before{display:none}
+.widget[data-widget="resumen"] .big{font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:-.03em}
+.widget[data-widget="resumen"] .month-switch button{color:#fff}
+/* Carga rápida en lima y píldora */
+.side-add,.side-add.btn.primary{background:var(--lima)!important;border-color:var(--lima)!important;color:var(--on-lima)!important;border-radius:999px!important;font-weight:700}
+.qa>span{background:var(--surface);color:var(--accent);border:1px solid var(--line)}
+.qa:first-child>span{background:var(--lima)!important;color:var(--on-lima)!important;border-color:var(--lima)!important}
+.widget.quick-w,html.light .widget.quick-w{background:none!important;border:0!important}
+/* Metas en rosa */
+.inv-goal .hd-bar i{background:var(--rosa)}
+/* Montos */
+.amt.pos,.pos{color:var(--pos)}.neg{color:var(--neg)}
+/* Barra inferior */
+@media (max-width:860px){
+  .tabbar{background:var(--surface)!important;border:1px solid var(--line)!important;box-shadow:0 8px 28px rgba(12,28,61,.12)}
+  .tab{color:var(--muted)}
+  .tab-bubble{background:var(--accent);color:var(--on-accent);border-color:var(--bg)}
+  .tab-add svg{color:var(--on-lima);background:var(--lima);border-radius:999px;padding:6px 12px;width:46px!important;height:32px!important;box-sizing:border-box}
+  .tab-add.active svg{opacity:1}
+}
+.setup{background:var(--bg)!important}
 </style>
 </head>
 <body>
@@ -557,7 +619,7 @@ html.light .qa>span,html.light .pend-card{background:#fff}
 </div>
 <div class="app">
   <aside class="sidebar" aria-label="Navegación">
-    <div class="brand"><button class="nav-toggle" type="button" id="navToggle" aria-label="Ocultar menú" aria-expanded="true" data-icon="menu"></button><span class="lbl">Finance Control</span></div>
+    <div class="brand"><button class="nav-toggle" type="button" id="navToggle" aria-label="Ocultar menú" aria-expanded="true" data-icon="menu"></button><span class="lbl tegu-logo"><svg class="tegu-sym" viewBox="8 8 49 49" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M15 9h34a6 6 0 0 1 0 12H15a6 6 0 0 1 0-12zM18.5 12.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z"/><path d="M32 21v17c0 11 9 17 19 13" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><path d="M26 29.5l-6 3.5M38 29.5l6 3.5" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg><span class="tegu-word">tegu</span></span></div>
     <button class="nav-item active" data-page="home" data-icon="home" title="Panel"><span class="lbl">Panel</span></button>
     <button class="nav-item" data-page="mov" data-icon="list" title="Registros"><span class="lbl">Registros</span></button>
     <button class="nav-item" data-page="inbox" data-icon="inbox" title="Por confirmar"><span class="lbl">Por confirmar</span><span class="badge" data-badge hidden>0</span></button>
@@ -998,16 +1060,16 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afte
 /* ============ Personalizar (se guarda en este dispositivo) ============ */
 const ACCENTS={azul:['Azul','#1F6BFF','#8FB6FF'],lavanda:['Lavanda','#6d3bf5','#b9a2ff'],verde:['Verde','#16a34a','#5fdc95'],naranja:['Naranja','#ea6a0a','#ffb35c'],rosa:['Rosa','#e0245e','#ff7eaa'],turquesa:['Turquesa','#0891b2','#5ee0f5']};
 const WIDGETS=[['resumen','Resumen del mes'],['accesos','Accesos rápidos'],['cuentas','Cuentas'],['balance','Balance del mes'],['registros','Últimos registros'],['categorias','Gastos principales'],['flujo','Flujo de efectivo'],['vencimientos','Próximos vencimientos'],['presupuestos','Presupuestos'],['metodo','Cómo pagaste'],['revisar','Para revisar']];
-const DEFAULT_PREFS={ruc:'6080441-6',invGoal:75000000,v:2,theme:'dark',accent:'azul',text:'normal',order:WIDGETS.map(w=>w[0]),hidden:['metodo']};
-function readPrefs(){let p={};try{p=JSON.parse((typeof store!=='undefined'&&store.get('fc_prefs'))||'{}')||{};}catch(e){}const order=(Array.isArray(p.order)?p.order:[]).filter(id=>WIDGETS.some(w=>w[0]===id));WIDGETS.forEach((w,i)=>{if(!order.includes(w[0])){const prev=i?order.indexOf(WIDGETS[i-1][0]):-1;order.splice(prev+1,0,w[0]);}});if(p.v!==2){p.v=2;p.accent='azul';}return {...DEFAULT_PREFS,...p,order,hidden:Array.isArray(p.hidden)?p.hidden:[...DEFAULT_PREFS.hidden]};}
+const DEFAULT_PREFS={ruc:'6080441-6',invGoal:75000000,v:2,tegu:1,theme:'light',accent:'azul',text:'normal',order:WIDGETS.map(w=>w[0]),hidden:['metodo']};
+function readPrefs(){let p={};try{p=JSON.parse((typeof store!=='undefined'&&store.get('fc_prefs'))||'{}')||{};}catch(e){}const order=(Array.isArray(p.order)?p.order:[]).filter(id=>WIDGETS.some(w=>w[0]===id));WIDGETS.forEach((w,i)=>{if(!order.includes(w[0])){const prev=i?order.indexOf(WIDGETS[i-1][0]):-1;order.splice(prev+1,0,w[0]);}});if(p.v!==2){p.v=2;p.accent='azul';}if(!p.tegu){p.tegu=1;p.theme='light';p.accent='azul';}return {...DEFAULT_PREFS,...p,order,hidden:Array.isArray(p.hidden)?p.hidden:[...DEFAULT_PREFS.hidden]};}
 let prefs=null;
 function hexA(hex,a){const n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
 function applyPrefs(){
   const r=document.documentElement,a=ACCENTS[prefs.accent]||ACCENTS.azul;
-  r.style.setProperty('--accent',a[1]);r.style.setProperty('--accent-2',a[2]);r.style.setProperty('--accent-bg',hexA(a[2],.14));
+  if(prefs.accent==='azul'){['--accent','--accent-2','--accent-bg'].forEach(k=>r.style.removeProperty(k));}else{r.style.setProperty('--accent',a[1]);r.style.setProperty('--accent-2',a[2]);r.style.setProperty('--accent-bg',hexA(a[2],.14));}
   const light=prefs.theme==='light'||(prefs.theme==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
   r.classList.toggle('light',light);r.classList.toggle('big-text',prefs.text==='grande');
-  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.setAttribute('content',light?'#f2f2f7':'#0A0A0C');
+  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.setAttribute('content',light?'#F4F7FD':'#0A1430');r.dataset.theme=light?'light':'dark';
   const box=$('widgets');if(box)prefs.order.forEach(id=>{const el=box.querySelector('[data-widget="'+id+'"]');if(el){box.append(el);el.hidden=prefs.hidden.includes(id);}});
 }
 function savePrefs(){try{localStorage.setItem('fc_prefs',JSON.stringify(prefs));}catch(e){}applyPrefs();}
