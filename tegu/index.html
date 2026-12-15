@@ -640,7 +640,7 @@ textarea{width:100%;box-sizing:border-box;font:inherit;background:var(--surface-
     </div>
     <form id="authCodeForm" hidden autocomplete="off">
       <h1>Revisá tu correo</h1>
-      <p class="hint" style="margin:6px 0 18px">Te mandamos un código a <b id="authEmailShown"></b>. Si no lo ves, mirá en Spam o Promociones.</p>
+      <p class="hint" style="margin:6px 0 18px">Te mandamos un correo a <b id="authEmailShown"></b>. Tocá el botón del correo para entrar, en este mismo navegador, o escribí acá el código si viene uno. Si no lo ves, mirá en Spam o Promociones.</p>
       <div class="field"><label for="authCode">Código</label><input id="authCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required placeholder="123456" class="auth-code"></div>
       <button class="primarybtn" id="authVerify" type="submit">Entrar</button>
       <div class="auth-links"><button type="button" class="link" id="authResend">Reenviar código</button><button type="button" class="link" id="authBack">Usar otro correo</button></div>
